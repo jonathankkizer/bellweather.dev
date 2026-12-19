@@ -42,6 +42,19 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-
+      # Now and then GitHub doesn't list the artifact the step above has just
+      # uploaded, and the deploy fails with "No artifacts named github-pages
+      # were found" (December 15 and 18, 2026; the artifact was there both
+      # times). A minute later it is listed, so the deploy gets one more go
+      # before the run is called a failure.
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Wait for the artifact to be listed
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+
+      - name: Deploy again
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
